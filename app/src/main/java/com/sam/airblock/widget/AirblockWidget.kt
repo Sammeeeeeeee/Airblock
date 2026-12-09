@@ -1025,7 +1025,9 @@ private fun ChipsRow(state: WidgetState) {
             bg = GlanceTheme.colors.primaryContainer,
             fg = GlanceTheme.colors.onPrimaryContainer,
         )
-        state.registration?.let { reg ->
+        // …unless the registration IS the headline (an aircraft sending no
+        // ident falls back to it) — the same code twice is just clutter
+        state.registration?.takeIf { it != state.callsign }?.let { reg ->
             ChipGap()
             // No icon: a tag glyph says nothing the registration text doesn't,
             // and this row hasn't a dp to spare — it's the chip that clips
