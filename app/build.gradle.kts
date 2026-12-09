@@ -20,7 +20,7 @@ val aeroApiKeySeed: String = run {
 }
 
 // Off-device widget renders (Robolectric draws the real RemoteViews through
-// Android's own AppWidgetHostView): gradle testDebugUnitTest -Pscreenshots.
+// Android's own AppWidgetHostView): ./gradlew testDebugUnitTest -Pscreenshots.
 // Opt-in, so everyday CI runs stay as light as they were.
 val screenshots = providers.gradleProperty("screenshots").isPresent
 
