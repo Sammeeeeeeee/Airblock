@@ -29,6 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Refuse a release that is not on main
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$(git rev-parse HEAD)" --jq .status)
+          [[ $status == behind || $status == identical ]] || { echo "::error::This commit is not on main ($status). Merge first, then release."; exit 1; }
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -40,11 +48,9 @@ jobs:
       # started swapping in its own sdkmanager 16.0 whose license step exits 1,
       # failing every build before Gradle ran (2026-09-29).
 
-      # No committed Gradle wrapper needed — setup-gradle provides the exact version
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
           cache-read-only: false
 
       # Persistent debug keystore (optional): set repo secret DEBUG_KEYSTORE_B64 to a
@@ -73,10 +79,10 @@ jobs:
           fi
 
       - name: Unit tests
-        run: gradle testDebugUnitTest
+        run: ./gradlew testDebugUnitTest
 
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
 
       # Visible signature audit: if this digest ever changes between releases,
       # in-place updates will break — catch it in the log, not on the phone
@@ -105,7 +111,7 @@ jobs:
       # ---- Releases (v* tag push, or manual dispatch with release_tag) -----
       - name: Build release APK
         if: env.RELEASE_TAG != ''
-        run: gradle assembleRelease
+        run: ./gradlew assembleRelease
 
       - name: Rename release assets
         if: env.RELEASE_TAG != ''

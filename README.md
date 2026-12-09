@@ -92,7 +92,7 @@ Requires Android Studio (or Android SDK 35 + JDK 17). `gradlew assembleDebug`, d
 `gradlew installDebug` over (wireless) ADB. minSdk 31 (Android 12+).
 
 Widget renders without a phone (Robolectric draws the real RemoteViews through Android's own
-widget host): `gradle testDebugUnitTest -Pscreenshots`. PNGs go to `STRIP_RENDER_DIR`
+widget host): `./gradlew testDebugUnitTest -Pscreenshots`. PNGs go to `STRIP_RENDER_DIR`
 (default `app/build/strip-renders`); `STRIP_SAMPLE_PHOTO`, `STRIP_SAMPLE_MODEL` and
 `STRIP_SAMPLE_AIRLINE` can point at a cached photo and logos to draw with.
 

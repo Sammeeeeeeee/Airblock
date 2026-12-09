@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $projectDir = Split-Path -Parent $PSScriptRoot
 Set-Location $projectDir
 
-gradle assembleDebug
+.\gradlew.bat assembleDebug
 if (-not $?) { exit 1 }
 
 $apk = "app\build\outputs\apk\debug\app-debug.apk"
