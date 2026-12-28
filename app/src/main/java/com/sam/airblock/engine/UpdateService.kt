@@ -38,7 +38,7 @@ import kotlin.math.min
 /**
  * The 15-second update engine. A silent, minimum-importance foreground service
  * whose loop does ZERO work unless every gate passes:
- *   screen on · launcher (= widget) in foreground · no battery saver · widget placed.
+ *   screen on · launcher in foreground, widget in view · no battery saver · widget placed.
  * When gated it just suspends — no timers spinning, no wakelocks, no network.
  *
  * Android 12+ forbids starting an FGS from the background, so [start] can be
@@ -50,7 +50,6 @@ class UpdateService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loop: Job? = null
-    private val wake = MutableStateFlow(0L) // bumped by receivers/taps to re-check gates now
     private val tickNowRequested = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private lateinit var gates: Gates
@@ -92,6 +91,7 @@ class UpdateService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         gates = Gates(this)
         ticker = Ticker(this)
         startForeground()
@@ -116,6 +116,7 @@ class UpdateService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         unregisterReceiver(screenReceiver)
         getSystemService(ConnectivityManager::class.java)
             .unregisterNetworkCallback(netCallback)
@@ -152,6 +153,10 @@ class UpdateService : Service() {
                 return Unit
             }
             val forced = tickNowRequested.getAndSet(false)
+            // Before the gates: a change while they are read must still wake the loop
+            val woken = wake.value
+            // Our own screen shows the same data, so it counts as a widget in view
+            val seen = if (gates.selfUiVisible()) listOf(true) else Widgets.seen(this)
             when {
                 // A tap on the widget PROVES it is visible — refresh right now,
                 // bypassing the launcher/battery-saver gates for this one tick.
@@ -177,6 +182,13 @@ class UpdateService : Service() {
                     wasInactive = true
                     awaitWake(null)
                 }
+                seen.toSet() == setOf(false) -> {
+                    // Every widget is on Cautley, which says when one comes
+                    // into view: nothing to poll until then.
+                    logPhase("unseen", "paused — widget not in view")
+                    wasInactive = true
+                    awaitWake(null, woken)
+                }
                 !gates.launcherForeground() -> {
                     // Another app is open (Netflix etc.) — cheap local re-check,
                     // no network. There is no broadcast for "launcher returned to
@@ -184,6 +196,13 @@ class UpdateService : Service() {
                     // refresh fires near-instantly when the user comes home.
                     Log.d(TAG, "hidden: fg=${gates.foregroundPackage()} — recheck in ${HIDDEN_RECHECK_MS / 1000}s")
                     logPhase("hidden", "paused — ${gates.foregroundPackage() ?: "another app"} in front")
+                    wasInactive = true
+                    awaitWake(HIDDEN_RECHECK_MS)
+                }
+                !Widgets.inView(seen, gates.foregroundPackage() == Widgets.CAUTLEY) -> {
+                    // Another launcher has a widget too, and won't say when it
+                    // comes to the front.
+                    logPhase("unseen", "paused — widget not in view")
                     wasInactive = true
                     awaitWake(HIDDEN_RECHECK_MS)
                 }
@@ -254,9 +273,8 @@ class UpdateService : Service() {
         if (SettingsStore.read(this).logEnabled) EventLog.append(this, message)
     }
 
-    /** Suspend until `wake` is bumped (tap/screen event), at most [timeoutMs]. */
-    private suspend fun awaitWake(timeoutMs: Long?) {
-        val seen = wake.value
+    /** Suspend until `wake` moves on from [seen] (tap/screen event), at most [timeoutMs]. */
+    private suspend fun awaitWake(timeoutMs: Long?, seen: Long = wake.value) {
         if (timeoutMs == null) wake.first { it != seen }
         else withTimeoutOrNull(timeoutMs) { wake.first { it != seen } }
     }
@@ -296,6 +314,15 @@ class UpdateService : Service() {
         private const val NET_RECHECK_MS = 5L * 60 * 1000
         private const val SLOW_INTERVAL_MS = 10L * 60 * 1000
         const val ACTION_TICK_NOW = "com.sam.airblock.TICK_NOW"
+
+        private val wake = MutableStateFlow(0L) // bumped by receivers/taps to re-check gates now
+        @Volatile private var running = false
+
+        /** Look at the gates again now; [revive] also tries to start a stopped engine. */
+        fun recheck(context: Context, revive: Boolean = false) {
+            wake.update { it + 1 }
+            if (revive && !running) start(context, tickNow = true)
+        }
 
         /**
          * Nuclear option for a wedged widget: kill the engine, cancel the

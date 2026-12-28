@@ -49,7 +49,8 @@ class KeepAliveWorker(context: Context, params: WorkerParameters) :
                 val gates = Gates(ctx)
                 val (mode, _) = gates.effectiveMode(SettingsStore.read(ctx))
                 if (gates.screenOn() && gates.unlocked() && !gates.powerSave() &&
-                    gates.launcherForeground() && mode != NetMode.OFF
+                    gates.launcherForeground() && mode != NetMode.OFF &&
+                    Widgets.inView(Widgets.seen(ctx), gates.foregroundPackage() == Widgets.CAUTLEY)
                 ) {
                     Ticker(ctx).tick()
                 }
