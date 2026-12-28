@@ -233,6 +233,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        UpdateService.recheck(this)
         refreshPerms()
     }
 
@@ -1804,7 +1805,7 @@ private fun StatusCard(
             else R.drawable.ic_clock,
             "Data is stale",
             "Last update ${age()} (schedule: ${state.modeLabel ?: "normal"}). " +
-                "The widget only refreshes while your home screen is visible.",
+                "The widget only refreshes while it is in view.",
             cs.surfaceContainerHigh, cs.onSurfaceVariant)
         else -> StatusUi(
             // The current aircraft's silhouette (ADS-B Radar icon set);

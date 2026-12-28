@@ -82,7 +82,7 @@ class Gates(private val context: Context) {
     }
 
     /** True when OUR activity is actually visible (not just the FGS running). */
-    private fun selfUiVisible(): Boolean {
+    fun selfUiVisible(): Boolean {
         val info = ActivityManager.RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(info)
         return info.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND

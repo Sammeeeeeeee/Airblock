@@ -54,6 +54,10 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/airblock_widget_info" />
+            <!-- Asks the Cautley launcher to say whether the widget is in view -->
+            <meta-data
+                android:name="app.cautley.SEEN"
+                android:value="true" />
         </receiver>
 
         <!-- The Flight strip: plain RemoteViews, so its carousel can run in
@@ -68,6 +72,9 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/flight_strip_info" />
+            <meta-data
+                android:name="app.cautley.SEEN"
+                android:value="true" />
         </receiver>
 
         <service

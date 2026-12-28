@@ -29,6 +29,7 @@ class FlightStripReceiver : AppWidgetProvider() {
     override fun onDisabled(context: Context) {
         // Keep the keep-alive job while an Airblock card is still placed
         if (!Widgets.anyPlaced(context)) KeepAliveWorker.unschedule(context)
+        UpdateService.recheck(context)
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
@@ -36,7 +37,10 @@ class FlightStripReceiver : AppWidgetProvider() {
 
     override fun onAppWidgetOptionsChanged(
         context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle,
-    ) = inBackground { FlightStrip.update(context, id) }
+    ) {
+        if (Widgets.onSeenChanged(context, id, newOptions)) return
+        inBackground { FlightStrip.update(context, id) }
+    }
 
     override fun onDeleted(context: Context, ids: IntArray) = FlightStrip.forget(ids)
 

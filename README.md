@@ -9,7 +9,9 @@ Built to be **as light as possible** for 24/7 use:
 
 - Refreshes every 15 s **only while the widget is actually visible** — screen on *and* the
   launcher in the foreground (Usage Access check). Zero work during other apps, screen-off,
-  or battery saver.
+  or battery saver. On the [Cautley](https://github.com/Sammeeeeeeee/Cautley) launcher, which says
+  when the widget is in view, also none while its panel is closed or on another page. Other
+  launchers don't say, so there the whole home screen counts.
 - One ~1.5 KB request per tick (`api.adsb.lol/v2/closest`). Route and photo are fetched **once
   per flight/aircraft** and cached (Planespotters.net thumbnails, disk LRU).
 - Location is read from the system's cached fused fix (free); at most one balanced-power fix
@@ -72,7 +74,7 @@ Alerts only fire for aircraft within the **alert range** (5 / 10 / 25 km or any;
 say *overhead* only when the aircraft is at least 30° up in the sky, *nearby* otherwise. Each shows
 when it went up; tap it to dismiss. An emergency squawk on an aircraft that is already alerted on
 sounds again rather than updating the old alert silently. Alerts are checked on the widget's
-refreshes, so they only fire while your home screen is on screen.
+refreshes, so they only fire while your home screen is on screen — on Cautley, while the widget is.
 
 ## Data sources
 - Live aircraft: [adsb.lol](https://adsb.lol) community ADS-B network (free, no key)
